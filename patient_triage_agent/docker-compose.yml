@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # Ollama service running Llama model
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama-llama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    restart: unless-stopped
+    # For GPU support, uncomment the following:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # Patient Triage Agent
+  triage-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: patient-triage-agent
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    volumes:
+      - ./agent.py:/app/agent.py
+      - ./test_cases.py:/app/test_cases.py
+      - ./results:/app/results
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+    command: >
+      sh -c "
+      echo 'Waiting for Ollama to be ready...' &&
+      sleep 30 &&
+      echo 'Pulling Llama model...' &&
+      curl -X POST http://ollama:11434/api/pull -d '{\"name\":\"llama3.2:3b\"}' &&
+      echo 'Model ready! You can now run: docker-compose exec triage-agent python test_cases.py' &&
+      tail -f /dev/null
+      "
+
+volumes:
+  ollama_data:
+    driver: local
+
+# Made with Bob

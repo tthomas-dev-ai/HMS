@@ -1,0 +1,17 @@
+# Dockerfile for Ollama service
+FROM ollama/ollama:latest
+
+# Set working directory
+WORKDIR /app
+
+# Copy initialization script
+COPY init-model.sh /app/init-model.sh
+RUN chmod +x /app/init-model.sh
+
+# Expose Ollama port
+EXPOSE 11434
+
+# Start Ollama and pull model
+CMD ["/bin/bash", "-c", "ollama serve & sleep 10 && /app/init-model.sh && tail -f /dev/null"]
+
+# Made with Bob
